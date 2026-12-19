@@ -1,7 +1,7 @@
 import { chmodSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 
-const entry = "Payments are broken (it worked perfectly in staging)";
+const entry = "Checkout Costs Zero (someone forgot a decimal point during the 4:59 PM Friday price update)";
 
 function fail(message: string): never {
   console.error(`entry check failed: ${message}`);
@@ -25,6 +25,14 @@ const alertWords = alertPart.split(/\s+/).filter(Boolean);
 if (alertWords.length !== 3) {
   fail(`alert before the parenthesis must be exactly three words, got ${alertWords.length}`);
 }
+for (const word of alertWords) {
+  if (!/^[A-Z]/.test(word)) {
+    fail(`each alert word must start with a capital letter, got ${word}`);
+  }
+}
+if (entry[open - 1] !== " ") {
+  fail("alert and parenthetical reason must be separated by a single space");
+}
 
 const reason = entry.slice(open + 1, -1).trim();
 if (reason.length === 0) {
@@ -46,8 +54,12 @@ const written = readFileSync(outPath, "utf8");
 if (written !== entry) {
   fail("read-back does not match the entry text");
 }
-const mode = statSync(outPath).mode & 0o777;
+const outStat = statSync(outPath);
+const mode = outStat.mode & 0o777;
 if (mode !== 0o644) {
   fail(`output mode must be 0644, got ${mode.toString(8)}`);
+}
+if (outStat.size !== Buffer.byteLength(entry, "utf8")) {
+  fail(`output size must match entry byte length, got ${outStat.size}`);
 }
 console.log(entry);
